@@ -2,7 +2,7 @@ import React from 'react';
 import './App.css';
 import Block from './Block'
 import * as client from './client'
-import SessionItem from './SessionItem'
+import SortableSessionItem from './SortableSessionItem'
 import {
     Toolbar, Box, Badge, Snackbar,
     List, ListSubheader, ListItemText, MenuList,
@@ -22,11 +22,57 @@ import * as prompts from './prompts'
 import CleaningServicesIcon from '@mui/icons-material/CleaningServices';
 import CleanWidnow from './CleanWindow';
 import { ThemeSwitcherProvider } from './theme/ThemeSwitcher';
+import {
+    DndContext,
+    closestCenter,
+    KeyboardSensor,
+    PointerSensor,
+    TouchSensor,
+    useSensor,
+    useSensors,
+    DragEndEvent,
+} from '@dnd-kit/core';
+import {
+    SortableContext,
+    sortableKeyboardCoordinates,
+    verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import {
+    restrictToVerticalAxis,
+    restrictToParentElement,
+} from '@dnd-kit/modifiers';
 
-const { useEffect, useState } = React
+const { useEffect, useState, useMemo } = React
 
 function Main() {
     const store = useStore()
+    
+    // Drag and drop sensors for mouse, touch, and keyboard
+    const sensors = useSensors(
+        useSensor(PointerSensor, {
+            activationConstraint: {
+                distance: 8, // 8px movement required before drag starts
+            },
+        }),
+        useSensor(TouchSensor, {
+            activationConstraint: {
+                delay: 250, // 250ms press-and-hold before drag starts
+                tolerance: 5,
+            },
+        }),
+        useSensor(KeyboardSensor, {
+            coordinateGetter: sortableKeyboardCoordinates,
+        })
+    )
+
+    const handleDragEnd = (event: DragEndEvent) => {
+        const { active, over } = event
+        if (over && active.id !== over.id) {
+            store.reorderChatSessions(active.id as string, over.id as string)
+        }
+    }
+
+    const sessionIds = useMemo(() => store.chatSessions.map(s => s.id), [store.chatSessions])
 
     // 是否展示设置窗口
     const [openSettingWindow, setOpenSettingWindow] = React.useState(false);
@@ -192,24 +238,39 @@ function Main() {
                                 </ListSubheader>
                             }
                         >
-                            {
-                                store.chatSessions.map((session, ix) => (
-                                    <SessionItem selected={store.currentSession.id === session.id}
-                                        session={session}
-                                        switchMe={() => {
-                                            store.switchCurrentSession(session)
-                                            document.getElementById('message-input')?.focus() // better way?
-                                        }}
-                                        deleteMe={() => store.deleteChatSession(session)}
-                                        copyMe={() => {
-                                            const newSession = createSession(session.name + ' Copyed')
-                                            newSession.messages = session.messages
-                                            store.createChatSession(newSession, ix)
-                                        }}
-                                        editMe={() => setConfigureChatConfig(session)}
-                                    />
-                                ))
-                            }
+                            <DndContext
+                                sensors={sensors}
+                                collisionDetection={closestCenter}
+                                onDragEnd={handleDragEnd}
+                                modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+                            >
+                                <SortableContext
+                                    items={sessionIds}
+                                    strategy={verticalListSortingStrategy}
+                                >
+                                    {
+                                        store.chatSessions.map((session, ix) => (
+                                            <SortableSessionItem
+                                                key={session.id}
+                                                id={session.id}
+                                                selected={store.currentSession.id === session.id}
+                                                session={session}
+                                                switchMe={() => {
+                                                    store.switchCurrentSession(session)
+                                                    document.getElementById('message-input')?.focus() // better way?
+                                                }}
+                                                deleteMe={() => store.deleteChatSession(session)}
+                                                copyMe={() => {
+                                                    const newSession = createSession(session.name + ' Copyed')
+                                                    newSession.messages = session.messages
+                                                    store.createChatSession(newSession, ix)
+                                                }}
+                                                editMe={() => setConfigureChatConfig(session)}
+                                            />
+                                        ))
+                                    }
+                                </SortableContext>
+                            </DndContext>
                         </MenuList>
 
                         <Divider />
