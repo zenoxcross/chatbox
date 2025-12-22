@@ -32,10 +32,16 @@ export default function SessionItem(props: Props) {
     const open = Boolean(anchorEl);
     const handleClick = (event: React.MouseEvent<HTMLElement>) => {
         event.preventDefault()
+        event.stopPropagation()
         setAnchorEl(event.currentTarget);
     };
     const handleClose = () => {
         setAnchorEl(null);
+    };
+    const handleMenuItemClick = (event: React.MouseEvent<HTMLElement>, action: () => void) => {
+        event.stopPropagation()
+        handleClose()
+        action()
     };
 
     return (
@@ -63,29 +69,19 @@ export default function SessionItem(props: Props) {
                 open={open}
                 onClose={handleClose}
             >
-                <MenuItem key={session.id + 'edit'} onClick={() => {
-                    editMe()
-                    handleClose()
-                }} disableRipple>
+                <MenuItem key={session.id + 'edit'} onClick={(e) => handleMenuItemClick(e, editMe)} disableRipple>
                     <EditIcon />
                     Rename
                 </MenuItem>
 
-                <MenuItem key={session.id + 'copy'} onClick={() => {
-                    copyMe()
-                    handleClose()
-                }} disableRipple>
+                <MenuItem key={session.id + 'copy'} onClick={(e) => handleMenuItemClick(e, copyMe)} disableRipple>
                     <FileCopyIcon fontSize='small' />
                     Copy
                 </MenuItem>
 
                 <Divider sx={{ my: 0.5 }} />
 
-                <MenuItem key={session.id + 'del'} onClick={() => {
-                    setAnchorEl(null)
-                    handleClose()
-                    deleteMe()
-                }} disableRipple
+                <MenuItem key={session.id + 'del'} onClick={(e) => handleMenuItemClick(e, deleteMe)} disableRipple
                 >
                     <DeleteForeverIcon />
                     Delete
