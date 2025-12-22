@@ -90,6 +90,9 @@ function Main() {
 
     const [sessionClean, setSessionClean] = React.useState<Session | null>(null);
 
+    // Track which messages are currently streaming
+    const [streamingMsgIds, setStreamingMsgIds] = React.useState<Set<string>>(new Set());
+
     const generateName = async (session: Session) => {
         client.replay(
             store.settings.openaiKey,
@@ -107,6 +110,9 @@ function Main() {
     }
 
     const generate = async (session: Session, promptMsgs: Message[], targetMsg: Message) => {
+        // Mark message as streaming
+        setStreamingMsgIds(prev => new Set(prev).add(targetMsg.id))
+        
         await client.replay(
             store.settings.openaiKey,
             store.settings.apiHost,
@@ -137,6 +143,13 @@ function Main() {
                 store.updateChatSession(session)
             }
         )
+        
+        // Mark message as no longer streaming
+        setStreamingMsgIds(prev => {
+            const next = new Set(prev)
+            next.delete(targetMsg.id)
+            return next
+        })
     }
 
     const [ messageInput, setMessageInput ] = useState('')
@@ -299,6 +312,7 @@ function Main() {
                                     <Block id={msg.id} key={msg.id} msg={msg}
                                         showWordCount={store.settings.showWordCount}
                                         showTokenCount={store.settings.showTokenCount}
+                                        isStreaming={streamingMsgIds.has(msg.id)}
                                         setMsg={(updated) => {
                                             store.currentSession.messages = store.currentSession.messages.map((m) => {
                                                 if (m.id === updated.id) {
