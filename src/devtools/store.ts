@@ -152,6 +152,18 @@ export default function useStore() {
         createChatSession(createSession())
     }
 
+    const reorderChatSessions = (activeId: string, overId: string) => {
+        const oldIndex = chatSessions.findIndex((s) => s.id === activeId)
+        const newIndex = chatSessions.findIndex((s) => s.id === overId)
+        if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
+            return
+        }
+        const newSessions = [...chatSessions]
+        const [removed] = newSessions.splice(oldIndex, 1)
+        newSessions.splice(newIndex, 0, removed)
+        setSessions(newSessions)
+    }
+
     const setMessages = (session: Session, messages: Message[]) => {
         updateChatSession({
             ...session,
@@ -180,6 +192,7 @@ export default function useStore() {
         updateChatSession,
         deleteChatSession,
         createEmptyChatSession,
+        reorderChatSessions,
 
         currentSession,
         switchCurrentSession,
