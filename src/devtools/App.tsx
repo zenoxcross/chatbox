@@ -144,6 +144,24 @@ function Main() {
         document.getElementById('message-input')?.focus() // better way?
     }, [messageInput])
 
+    // Keyboard shortcut to focus message input (Cmd+L on macOS, Ctrl+L on Windows/Linux)
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0
+            const modifierKey = isMac ? event.metaKey : event.ctrlKey
+            
+            if (modifierKey && event.key.toLowerCase() === 'l') {
+                event.preventDefault()
+                document.getElementById('message-input')?.focus()
+            }
+        }
+
+        document.addEventListener('keydown', handleKeyDown)
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown)
+        }
+    }, [])
+
     return (
         <Box sx={{
             height: '100%',
@@ -454,7 +472,7 @@ function MessageInput(props: {
                         SEND
                     </Button>
                 </Stack>
-                <Typography variant='caption' style={{ opacity: 0.3 }}>[Enter] send, [Shift+Enter] line break</Typography>
+                <Typography variant='caption' style={{ opacity: 0.3 }}>[Enter] send, [Shift+Enter] line break, [⌘/Ctrl+L] focus input</Typography>
             </Stack>
         </form>
     )
